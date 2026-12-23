@@ -9,7 +9,7 @@
 <link rel="icon" href="../icons/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="survivor.css?v=1">
+<link rel="stylesheet" href="survivor.css?v=2">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -34,7 +34,7 @@
     <div id="jobInfo"></div>
     <button id="startBtn" class="big">출근하기</button>
     <div class="help">조작: 화면 아무 곳이나 누르고 끌기 (가상 조이스틱) · PC는 WASD / 방향키 · 공격은 자동</div>
-    <a class="back" href="../">← 칼퇴 디펜스로 돌아가기</a>
+    <a class="back" href="../hub/">👔 직원 로비</a> · <a class="back" href="../">← 칼퇴 디펜스로 돌아가기</a>
   </div>
 </div>
 
@@ -64,13 +64,15 @@
     <div id="resTitle" class="logo">칼퇴 성공!</div>
     <div id="resSub" class="sub"></div>
     <div id="resStats" class="stats"></div>
+    <div id="resStaff" class="staffgain" hidden></div>
     <div id="buildR" class="build"></div>
     <button id="againBtn" class="big">한 판 더</button>
     <button id="toTitleBtn" class="mini">직업 바꾸기</button>
-    <a class="back" href="../">← 칼퇴 디펜스로 돌아가기</a>
+    <a class="back" href="../hub/">👔 직원 로비</a> · <a class="back" href="../">← 칼퇴 디펜스로 돌아가기</a>
   </div>
 </div>
 
-<script src="game.js?v=3"></script>
+<script src="../hub/staff.js?v=1"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>

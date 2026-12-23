@@ -1,6 +1,7 @@
 // 칼퇴 서바이버 (시제품) — 칼퇴 디펜스 캐릭터로 만든 서바이버라이크(뱀서류)
 // 기존 게임 파일은 하나도 건드리지 않음. 그림만 ../pixel, ../mob 에서 읽어 씀
 // 저장: localStorage 'kts_best_v1' (기존 게임 저장 데이터와 분리)
+// 직원 성장: ../hub/staff.js (KTStaff, 'kt_staff_v1') — 판이 끝나면 직원 경험치가 쌓이고, 다음 판 시작 때 직원 레벨·디펜스 비품 보너스가 붙음
 // 한 판 = 오전 11시 → 오후 6시 (실제 7분). 6시까지 살아남으면 칼퇴 성공
 (function(){
 'use strict';
@@ -154,6 +155,10 @@ const EVENTS = [
 // ================= 상태 =================
 let S = null;          // 현재 판
 let jobSel = 0;
+const STAFF = () => window.KTStaff || null;   // 공용 직원 저장 (없으면 예전처럼 저장 없이 돌아감)
+let lastGain = null;
+// 로비에서 ?job=doctor 처럼 넘어오면 그 직원으로 시작
+(function(){ try { const k = new URLSearchParams(location.search).get('job'); const i = JOBS.findIndex(J => J.key === k); if (i >= 0) jobSel = i; } catch(e){} })();
 let running = false, paused = false, uiOpen = false;
 let soundOn = true;
 let nextId = 1;
@@ -164,9 +169,11 @@ function newRun(jobIdx){
     might:1, cd:1, area:1, amount:0, armor:0, stun:0, iframe:0, slowT:0, slowV:0, face:1, dirx:1, diry:0, moving:false, walk:0,
     lv:1, xp:0, grade:0 };
   J.apply(p);
+  const B = STAFF() ? STAFF().bonus(J.key, 'survivor') : null;
+  if (B){ p.might *= B.might; p.maxhp += B.hp; p.hp = p.maxhp; }
   S = { job:jobIdx, J, p, t:0, kills:0, enemies:[], shots:[], zones:[], ebullets:[], gems:[], items:[], fx:[], texts:[],
     weapons:[], passives:{}, spawnAcc:0, pendingLv:0, chestLv:0, rerolls:REROLLS, bossAlive:null, bossDone:{}, evDone:{},
-    overtimeT:0, banner:null, shake:0, grid:new Map(), over:false, win:false, dmgDealt:0, quoteT:0 };
+    overtimeT:0, banner:null, shake:0, grid:new Map(), over:false, win:false, dmgDealt:0, quoteT:0, staffB:B };
   addWeapon(J.start);
 }
 function need(lv){ return Math.floor(5 + lv * 4.2 + lv * lv * 0.22); }
@@ -933,6 +940,9 @@ function endRun(win){
   const best = loadBest(), k = S.J.key, prev = best[k] || 0;
   if (S.t > prev) best[k] = Math.min(RUN_SEC, S.t);
   try { localStorage.setItem('kts_best_v1', JSON.stringify(best)); } catch(e){}
+  // 직원 경험치 저장 (테스트용 자동 조종 중에는 저장하지 않음)
+  lastGain = null;
+  if (STAFF() && !BOT){ try { lastGain = STAFF().addRun(S.J.key, { mode:'survivor', sec:Math.min(RUN_SEC, S.t), kills:S.kills, win, grade:S.p.grade }); } catch(e){} }
   setTimeout(() => {
     $('resTitle').textContent = win ? '🎉 칼퇴 성공!' : '😵 야근 확정…';
     $('resSub').textContent = win ? S.J.ranks[S.p.grade] + '(으)로 오후 6시 정각 퇴근' : clockText(S.t) + '에 쓰러짐 · ' + S.J.ranks[S.p.grade];
@@ -941,6 +951,9 @@ function endRun(win){
       '<div>처리한 진상<b>' + S.kills + '</b></div><div>레벨<b>' + S.p.lv + '</b></div>' +
       '<div>' + (win ? '최고 기록' : '퇴근까지 남은 시간') + '<b>' + (win ? '칼퇴' : Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0')) + '</b></div>';
     $('buildR').innerHTML = buildList();
+    const g = lastGain, rs = $('resStaff');
+    if (rs){ rs.hidden = !g; if (g) rs.innerHTML = '👔 ' + S.J.name + ' 직원 경험치 <b>+' + g.gain + '</b> · ' + (g.ups ? 'Lv ' + g.before + ' → <b>Lv ' + g.after + '</b> 🎉' : 'Lv ' + g.after) +
+      (g.after < STAFF().CONF.maxLv ? ' <span>(' + g.xp + ' / ' + g.need + ')</span>' : ' <span>(최고 레벨)</span>') + (g.saved ? '' : '<br><span>저장하지 못했어요 (브라우저 저장 공간을 확인해 주세요)</span>'); }
     $('result').hidden = false; $('hud').hidden = true;
   }, win ? 300 : 700);
 }
@@ -965,13 +978,20 @@ function showTitle(){
   const best = loadBest();
   JOBS.forEach((J, i) => {
     const b = document.createElement('button'); b.className = 'job' + (i === jobSel ? ' on' : ''); b.style.setProperty('--c', J.col);
-    b.innerHTML = '<img src="../pixel/' + J.key + '_4.png" alt="">' + J.name + (best[J.key] >= RUN_SEC ? ' ✅' : '');
+    const st = STAFF() && STAFF().get(J.key);
+    b.innerHTML = '<img src="../pixel/' + J.key + '_4.png" alt="">' + J.name + (best[J.key] >= RUN_SEC ? ' ✅' : '') + (st ? '<small class="slv">Lv ' + st.lv + '</small>' : '');
     b.onclick = () => { jobSel = i; showTitle(); };
     box.appendChild(b);
   });
   const J = JOBS[jobSel], D = WEAPONS[J.start], bt = best[J.key];
   $('jobInfo').innerHTML = '<b>' + J.name + '</b> · ' + J.ranks[0] + ' → ' + J.ranks[4] + '<br>시작 무기: ' + D.icon + ' ' + D.name + ' — ' + D.desc[0] +
-    '<br>직업 특성: ' + J.trait + '<br>최고 기록: ' + (bt ? (bt >= RUN_SEC ? '칼퇴 성공 ✅' : clockText(bt) + '까지 버팀') : '아직 없음');
+    '<br>직업 특성: ' + J.trait + '<br>최고 기록: ' + (bt ? (bt >= RUN_SEC ? '칼퇴 성공 ✅' : clockText(bt) + '까지 버팀') : '아직 없음') + staffLine(J);
+}
+function staffLine(J){
+  const K = STAFF(); if (!K) return '';
+  const st = K.get(J.key), B = K.bonus(J.key, 'survivor'); if (!st) return '';
+  return '<br>직원 레벨: <b>Lv ' + st.lv + '</b> · 공격 +' + Math.round((B.might - 1) * 100) + '% · 체력 +' + B.hp +
+    (B.item ? '<br>디펜스 비품: ' + B.item.icon + ' ' + B.item.name + ' +' + B.item.lv + ' (공격력 효과 절반 적용)' : '');
 }
 showTitle();
 JOBS.forEach(J => { for (let g = 0; g < 5; g++) img('../pixel/' + J.key + '_' + g + '.png'); });
