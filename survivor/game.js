@@ -442,8 +442,11 @@ function enemiesIn(x, y, r){
   return out;
 }
 function nearest(x, y, maxR, skip){
+  // 화면에 보이는 진상만 노림 (보이지 않는 곳으로 쏘면 재미가 없음)
   let best = null, bd = maxR * maxR;
-  for (const e of S.enemies){ if (e.hp <= 0 || (skip && skip.has(e.id))) continue; const d = dist2(e.x, e.y, x, y); if (d < bd){ bd = d; best = e; } }
+  const vx = W / ZOOM / 2 + 10, vy = H / ZOOM / 2 + 10, p = S.p;
+  for (const e of S.enemies){ if (e.hp <= 0 || (skip && skip.has(e.id))) continue;
+    if (Math.abs(e.x - p.x) > vx || Math.abs(e.y - p.y) > vy) continue; const d = dist2(e.x, e.y, x, y); if (d < bd){ bd = d; best = e; } }
   return best;
 }
 
