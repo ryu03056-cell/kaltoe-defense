@@ -160,7 +160,7 @@ let nextId = 1;
 
 function newRun(jobIdx){
   const J = JOBS[jobIdx];
-  const p = { x:0, y:0, r:16, hp:120, maxhp:120, speed:150, regen:0, magnet:62, xpMul:1,
+  const p = { x:0, y:0, r:16, hp:120, maxhp:120, speed:150, regen:0, magnet:100, xpMul:1,
     might:1, cd:1, area:1, amount:0, armor:0, stun:0, iframe:0, slowT:0, slowV:0, face:1, dirx:1, diry:0, moving:false, walk:0,
     lv:1, xp:0, grade:0 };
   J.apply(p);
@@ -238,7 +238,7 @@ let BOT = null;
 function spawnEnemy(type, x, y, mul){
   if (S.enemies.length >= MAX_ENEMIES && !mul?.force) return null;
   const B = ENEMY[type], m = S.t / 60;
-  const hpMul = 1 + 0.28 * m + 0.035 * m * m;
+  const hpMul = 1 + 0.28 * m + 0.05 * m * m;
   const e = { id:nextId++, type, x, y, r:B.r, hp:B.hp * hpMul * (mul?.hp || 1), spd:B.spd * (mul?.spd || 1) * rnd(0.9, 1.1),
     dmg:B.dmg * (1 + 0.12 * m), xp:B.xp, regen:B.regen || 0, img:img('../mob/' + B.img + '.png'),
     slowT:0, slowV:0, stunT:0, hitT:0, kbx:0, kby:0, face:1, ph:Math.random() * 6 };
@@ -259,7 +259,7 @@ function mixPick(){
 }
 function spawner(dt){
   const m = S.t / 60;
-  let rate = 1.3 + m * 1.05;                       // 초당 마릿수
+  let rate = 1.3 + m * 1.15;                       // 초당 마릿수
   if (S.bossAlive) rate *= 0.55;
   if (S.overtimeT > 0) rate *= 2;
   S.spawnAcc += rate * dt;
