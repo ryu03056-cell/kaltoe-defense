@@ -108,6 +108,10 @@ const PASSIVES = {
   armor:{ name:'방탄 멘탈', icon:'🛡️', desc:'받는 피해 -8%', max:5, apply:p=>{p.armor+=0.08;} },
 };
 
+// 추가 직업 (survivor/jobs7.js 가 먼저 불러와 두면 여기서 합침 · 없으면 기존 5직업 그대로)
+const EXT = window.KTSurvExt || null;
+if (EXT){ (EXT.jobs || []).forEach(J => JOBS.push(J)); Object.assign(WEAPONS, EXT.weapons || {}); }
+
 // ================= 적 =================
 const ENEMY = {
   task:    {img:'task',    hp:8,  spd:48, dmg:6,  xp:1, r:14},
@@ -190,6 +194,12 @@ function statsOf(w){
   if (s.n && w.key !== 'wifi' && w.key !== 'stamp') s.n += p.amount;
   return s;
 }
+
+// 추가 직업 파일(jobs7.js)이 쓰는 도구 (판 상태·피해·적 찾기 등)
+const X = { get S(){ return S; }, get W(){ return W; }, get H(){ return H; }, get ZOOM(){ return ZOOM; },
+  damage:(e, a, o) => damage(e, a, o), enemiesIn:(x, y, r) => enemiesIn(x, y, r), nearest:(x, y, r, sk) => nearest(x, y, r, sk),
+  shot:(...a) => shot(...a), burst:(...a) => burst(...a), floatText:(...a) => floatText(...a), beep:k => beep(k), statsOf:w => statsOf(w), weaponOf:k => weaponOf(k),
+  rnd, pick, clamp, dist2, img, ok };
 
 // ================= 소리 (WebAudio로 짧게 합성) =================
 let AC = null;
@@ -460,6 +470,7 @@ function nearest(x, y, maxR, skip){
 // ----- 피해 -----
 function damage(e, amt, o){
   if (e.hp <= 0) return;
+  if (EXT && EXT.dmgMul) amt *= EXT.dmgMul(e, X);
   e.hp -= amt; e.hitT = 0.12; S.dmgDealt += amt;
   const p = S.p;
   const st = (o && o.stun) || 0;
@@ -554,6 +565,7 @@ function fireWeapon(w, dt){
       S.fx.push({ kind:'ring', x:p.x, y:p.y, r:s.r, t:0.35, max:0.35, col:'#ff5a5a' }); S.shake = Math.max(S.shake, 0.08); beep('boom');
       break;
     }
+    default: if (EXT && EXT.fire && EXT.fire[w.key]) EXT.fire[w.key](w, s, dt, X);
   }
 }
 function shot(kind, a, spd, dmg, pierce, r, life){
@@ -578,6 +590,7 @@ function updateShots(dt){
         const last = s.hits.get(e.id) || -9;
         if (S.t - last > 0.35){ s.hits.set(e.id, S.t); damage(e, s.dmg, { stun:s.stun, kb:8, kx:s.x, ky:s.y }); }
       }
+    } else if (EXT && EXT.shot && EXT.shot[s.kind]){ EXT.shot[s.kind](s, dt, X);
     } else {
       s.x += s.vx * dt; s.y += s.vy * dt;
       for (const e of enemiesIn(s.x, s.y, s.r)){
@@ -682,7 +695,7 @@ function choices(){
     if (w.lv >= 5 && !w.evo && S.passives[D.pair]) pool.push({ type:'evo', key:w.key, w:100 });
     else if (w.lv < 5) pool.push({ type:'wup', key:w.key, w:(D.job === J.key ? 3.2 : 2.4) });
   }
-  if (nW < SLOT_MAX) for (const k in WEAPONS) if (!weaponOf(k)) pool.push({ type:'wnew', key:k, w:1.4 });
+  if (nW < SLOT_MAX) for (const k in WEAPONS) if (!weaponOf(k) && !(WEAPONS[k].only && WEAPONS[k].job !== J.key)) pool.push({ type:'wnew', key:k, w:1.4 });
   for (const k in PASSIVES){
     const lv = S.passives[k] || 0;
     if (lv >= PASSIVES[k].max) continue;
@@ -790,6 +803,7 @@ function draw(){
     else { ctx.fillStyle = 'rgba(255,169,77,' + (0.08 + k * 0.18) + ')'; ctx.fill(); ctx.strokeStyle = 'rgba(255,169,77,0.8)'; ctx.setLineDash([6, 5]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
       ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📐', z.x, z.y - 40 * (1 - k) + 8); }
   }
+  if (EXT && EXT.drawUnder) EXT.drawUnder(ctx, X);
   // 오라
   const wf = weaponOf('wifi');
   if (wf){ const s = statsOf(wf); ctx.beginPath(); ctx.arc(p.x, p.y, s.r, 0, Math.PI * 2); ctx.fillStyle = wf.evo ? 'rgba(177,151,252,0.16)' : 'rgba(177,151,252,0.10)'; ctx.fill(); ctx.strokeStyle = 'rgba(177,151,252,0.45)'; ctx.lineWidth = 1.5; ctx.stroke(); }
@@ -809,11 +823,13 @@ function draw(){
   for (const s of S.shots){
     if (!inView(s.x, s.y)) continue;
     if (s.kind === 'lawbook'){ ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.spin); ctx.fillStyle = '#c92a2a'; ctx.fillRect(-s.r * 0.7, -s.r * 0.9, s.r * 1.4, s.r * 1.8); ctx.fillStyle = '#ffe066'; ctx.fillRect(-s.r * 0.7, -s.r * 0.9, s.r * 0.3, s.r * 1.8); ctx.restore(); }
+    else if (EXT && EXT.drawShot && EXT.drawShot[s.kind]) EXT.drawShot[s.kind](ctx, s, X);
     else { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx)); ctx.fillStyle = '#e7f5ff'; ctx.fillRect(-9, -2.5, 14, 5); ctx.fillStyle = '#7fe0ff'; ctx.fillRect(-9, -2.5, 6, 5); ctx.fillStyle = '#adb5bd'; ctx.fillRect(5, -0.8, 6, 1.6); ctx.restore(); }
   }
   // 동전
   const cw = weaponOf('coin');
   if (cw){ const s = statsOf(cw); for (let i = 0; i < s.n; i++){ const a = cw.ang + i / s.n * Math.PI * 2, x = p.x + Math.cos(a) * s.rad, y = p.y + Math.sin(a) * s.rad; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fillStyle = '#f4c542'; ctx.fill(); ctx.strokeStyle = '#9a6608'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#9a6608'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('₩', x, y + 0.5); } }
+  if (EXT && EXT.draw) EXT.draw(ctx, X);
   // 적 탄
   for (const b of S.ebullets){ if (!inView(b.x, b.y)) continue; ctx.fillStyle = '#ffffff'; ctx.fillRect(b.x - 7, b.y - 9, 14, 18); ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 2; ctx.strokeRect(b.x - 7, b.y - 9, 14, 18); ctx.fillStyle = '#ff4d4d'; ctx.fillRect(b.x - 4, b.y - 5, 8, 2); }
   // 효과
