@@ -28,5 +28,7 @@ header{text-align:center}
 .mode span{display:block;font-size:12px;color:#cfc6b4;margin-top:2px}
 .mode.main{background:#3b2f14;border-color:#f4c542}
 .mode.main b{color:#f4c542}
+.grp{grid-column:1/-1;font-size:12px;color:#cfc6b4;margin:8px 2px 0;text-align:left}
+.mode.off{opacity:.55}
 .foot{margin-top:14px;font-size:11px;color:#7d7466;text-align:center;line-height:1.5}
 @media (max-width:380px){.st{font-size:11px}.logo{font-size:26px}}
