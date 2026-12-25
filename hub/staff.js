@@ -93,11 +93,12 @@ function itemOf(key){
 function addRun(key, r){
   const j = BYKEY[key]; if (!j) return null;
   r = r || {}; const mode = /^[a-z]{1,16}$/.test(r.mode) ? r.mode : 'survivor';
-  const s = D.staff[key], before = s.lv, gain = Math.max(0, xpOfRun(r));
-  const win = !!(r.win || r.won), score = Math.floor(num(r.sec != null ? r.sec : r.wave));
-  s.runs++; if (win) s.wins++; s.total += gain;
+  // r.xp: 경험치를 직접 정할 때 (디펜스는 편성 인원에게 나눠 줌) · r.again: 이어하기로 같은 판이 다시 끝난 경우 (판 수는 안 늘림)
+  const s = D.staff[key], before = s.lv, gain = Math.max(0, r.xp != null ? Math.floor(num(r.xp)) : xpOfRun(r));
+  const win = !!(r.win || r.won), score = Math.floor(num(r.sec != null ? r.sec : r.wave)), again = !!r.again;
+  if (!again) s.runs++; if (win) s.wins++; s.total += gain;
   const m = s.modes[mode] || (s.modes[mode] = { runs:0, wins:0, best:0 });
-  m.runs++; if (win) m.wins++; if (score > m.best) m.best = score;
+  if (!again) m.runs++; if (win) m.wins++; if (score > m.best) m.best = score;
   if (mode === 'survivor' && score > s.best) s.best = score;
   if (s.lv < CONF.maxLv){
     s.xp += gain;
