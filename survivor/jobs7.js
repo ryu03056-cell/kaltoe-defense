@@ -5,7 +5,7 @@
 //   공무원 아군 지원 → 민원 창구(잠깐 같이 싸워 주는 창구 설치)       군인 강한 한 방 → 집중 포격(가장 튼튼한 진상에 큰 한 방)
 //   기자 2명 동시 → 특종 플래시(가까운 2명을 동시에 찍고 잠깐 멈춤)  요리사 범위+둔화 → 끓는 국물(웅덩이에 들어오면 느려지고 데미지)
 //   택배기사 초고속+밀기 → 총알 배송(가까운 진상 쪽으로 아주 빠른 상자, 관통·밀기)
-// 직업 무기(only:true)는 그 직업만 얻음 → 기존 5직업의 레벨업 선택지는 예전과 같음
+// 직업 무기는 그 직업으로 시작하고, 기존 5직업 무기처럼 다른 직업도 레벨업 때 '새 무기'로 고를 수 있음
 (function(){
 'use strict';
 const TAU = Math.PI * 2;
@@ -42,37 +42,37 @@ const JOBS = [
 ];
 
 const WEAPONS = {
-  ticket:{ name:'단속 딱지', icon:'🚨', job:'police', only:true, pair:'amount', evoName:'총력 단속',
+  ticket:{ name:'단속 딱지', icon:'🚨', job:'police', pair:'amount', evoName:'총력 단속',
     desc:['맞은 진상은 3초 동안 모든 공격에 +25% 더 아픔','증폭 +5%','딱지 +1','피해 +40% · 더 자주','딱지 +1 · 증폭 +5%'],
-    evoDesc:'맞으면 주변까지 단속 · 증폭 +50%',
+    evoDesc:'맞으면 주변까지 단속 · 증폭 +40%',
     st(l,e){ const s={dmg:9,cd:0.7,n:1,amp:0.25,dur:3,splash:0}; if(l>=2)s.amp=0.30; if(l>=3)s.n=2; if(l>=4){s.dmg=13;s.cd=0.56;} if(l>=5){s.n=3;s.amp=0.35;}
-      if(e){s.dmg=18;s.cd=0.5;s.n=4;s.amp=0.5;s.dur=4;s.splash=80;} return s; } },
-  extin:{ name:'소화기 분사', icon:'🧯', job:'fire', only:true, pair:'tonic', evoName:'소방 호스 진압',
+      if(e){s.dmg=18;s.cd=0.5;s.n=4;s.amp=0.4;s.dur=4;s.splash=80;} return s; } },
+  extin:{ name:'소화기 분사', icon:'🧯', job:'fire', pair:'tonic', evoName:'소방 호스 진압',
     desc:['앞쪽 부채꼴로 분사, 맞으면 밀려나고 느려짐','사거리 +15%','피해 +40%','부채꼴 넓게 · 더 세게 밀기','피해 +30% · 더 자주'],
     evoDesc:'앞뒤 두 방향 · 긴 사거리 · 강하게 밀기',
     st(l,e){ const s={dmg:8,tick:0.3,r:125,ang:0.5,kb:14,slow:0.2,both:false}; if(l>=2)s.r=145; if(l>=3)s.dmg=11; if(l>=4){s.ang=0.65;s.kb=20;} if(l>=5){s.dmg=15;s.tick=0.24;}
       if(e){s.dmg=17;s.tick=0.22;s.r=200;s.ang=0.7;s.kb=30;s.slow=0.35;s.both=true;} return s; } },
-  desk:{ name:'민원 창구', icon:'🏛️', job:'civil', only:true, pair:'armor', evoName:'행정복지센터',
+  desk:{ name:'민원 창구', icon:'🏛️', job:'civil', pair:'armor', evoName:'행정복지센터',
     desc:['그 자리에 창구를 세워 5초 동안 같이 싸움 (서류를 던짐)','창구 유지 +1.5초','창구 +1','서류 피해 +45% · 더 빨리','창구 +1'],
     evoDesc:'창구가 오래 버티고 주변 진상을 느리게 함',
     st(l,e){ const s={dmg:9,cd:6,n:1,dur:5,rate:0.55,range:260,aura:0}; if(l>=2)s.dur=6.5; if(l>=3)s.n=2; if(l>=4){s.dmg=13;s.rate=0.45;} if(l>=5)s.n=3;
       if(e){s.dmg=17;s.cd=5.5;s.dur=9;s.rate=0.32;s.aura=90;} return s; } },
-  shell:{ name:'집중 포격', icon:'💣', job:'soldier', only:true, pair:'might', evoName:'융단 포격',
+  shell:{ name:'집중 포격', icon:'💣', job:'soldier', pair:'might', evoName:'융단 포격',
     desc:['가장 튼튼한 진상(보스 먼저)을 겨눠 큰 한 방','피해 +30%','포탄 +1 (다음으로 튼튼한 진상)','더 자주 · 폭발 범위 +20%','피해 +35%'],
     evoDesc:'포탄 4발 · 초대형 피해',
     st(l,e){ const s={dmg:46,cd:1.55,n:1,r:46,delay:0.35}; if(l>=2)s.dmg=60; if(l>=3)s.n=2; if(l>=4){s.cd=1.4;s.r=56;} if(l>=5)s.dmg=72;
       if(e){s.dmg=100;s.cd=1.3;s.n=4;s.r=80;} return s; } },
-  flash:{ name:'특종 플래시', icon:'📸', job:'reporter', only:true, pair:'haste', evoName:'단독 보도',
+  flash:{ name:'특종 플래시', icon:'📸', job:'reporter', pair:'haste', evoName:'단독 보도',
     desc:['가까운 진상 2명을 동시에 찍음, 30% 확률로 잠깐 멈춤','피해 +30%','한 번에 +1명','더 자주 · 멈춤 확률 40%','한 번에 +1명'],
     evoDesc:'한 번에 7명 · 무조건 멈춤',
     st(l,e){ const s={dmg:14,cd:1.1,n:2,range:270,stun:0.3}; if(l>=2)s.dmg=18; if(l>=3)s.n=3; if(l>=4){s.cd=0.85;s.stun=0.4;} if(l>=5)s.n=4;
       if(e){s.dmg=26;s.cd=0.7;s.n=7;s.range=330;s.stun=1;} return s; } },
-  soup:{ name:'끓는 국물', icon:'🍲', job:'chef', only:true, pair:'area', evoName:'불맛 대폭발',
+  soup:{ name:'끓는 국물', icon:'🍲', job:'chef', pair:'area', evoName:'불맛 대폭발',
     desc:['진상 쪽에 냄비를 던져 웅덩이를 만듦 (안에 들면 느려지고 데미지)','웅덩이 크기 +20%','냄비 +1','피해 +50% · 웅덩이 더 오래','냄비 +1'],
     evoDesc:'큰 웅덩이 4개 · 강한 둔화',
     st(l,e){ const s={dmg:6,cd:2.4,n:1,r:52,dur:3,tick:0.4,slow:0.35}; if(l>=2)s.r=62; if(l>=3)s.n=2; if(l>=4){s.dmg=9;s.dur=4;} if(l>=5)s.n=3;
       if(e){s.dmg=14;s.cd=2.1;s.n=4;s.r=85;s.dur=5;s.slow=0.5;} return s; } },
-  box:{ name:'총알 배송', icon:'📦', job:'courier', only:true, pair:'shoes', evoName:'당일 특급 배송',
+  box:{ name:'총알 배송', icon:'📦', job:'courier', pair:'shoes', evoName:'당일 특급 배송',
     desc:['가까운 진상 쪽으로 아주 빠른 상자 (관통 3 · 세게 밀기)','피해 +25%','상자 +1','관통 +2 · 더 자주','상자 +1'],
     evoDesc:'사방 8방향 배송 · 관통 8',
     st(l,e){ const s={dmg:14,cd:0.8,n:1,pierce:3,kb:16,spd:760}; if(l>=2)s.dmg=18; if(l>=3)s.n=2; if(l>=4){s.pierce=5;s.cd=0.75;} if(l>=5)s.n=3;
@@ -124,7 +124,8 @@ const fire = {
       const m = w.marks[i]; m.t -= dt;
       if (m.tg && m.tg.hp > 0){ m.x = m.tg.x; m.y = m.tg.y; }
       if (m.t > 0) continue;
-      for (const e of X.enemiesIn(m.x, m.y, m.r)) X.damage(e, m.dmg * (e === m.tg ? 1 : 0.5), { kb:10, kx:m.x, ky:m.y });
+      // 단속 딱지 증폭은 포탄에 절반만 (경찰+군인 조합이 너무 세지 않게)
+      for (const e of X.enemiesIn(m.x, m.y, m.r)){ const mk = e.markT > S.t ? 1 + (e.markAmp || 0) : 1; X.damage(e, m.dmg * (e === m.tg ? 1 : 0.5) * (1 + (mk - 1) / 2) / mk, { kb:10, kx:m.x, ky:m.y }); }
       S.fx.push({ kind:'ring', x:m.x, y:m.y, r:m.r, t:0.3, max:0.3, col:'#a9e34b' }); X.burst(m.x, m.y, '#d8f5a2', 10); X.beep('boom'); S.shake = Math.max(S.shake, 0.12);
       w.marks.splice(i, 1);
     }
